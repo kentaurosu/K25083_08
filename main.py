@@ -1,5 +1,6 @@
 from flask import Flask, request, render_template
 import random # ランダムデータ作成のためのライブラリ
+from datetime import datetime # 日付変換用ライブラリ
 
 app = Flask(__name__)
 
@@ -85,6 +86,59 @@ def janken_play():
                            hand=hand,
                            cpu=cpu,
                            is_win=is_win)
+
+# 4. 占いアプリの入力フォーム
+@app.route('/uranai')
+def uranai():
+    return render_template('uranai_form.html')
+
+# 5. 占いデータ送信先と占い結果表示画面
+@app.route('/uranai/play', methods=["POST"])
+def uranai_play():
+    # フォームデータの取得
+    name = request.form.get("name", "").strip()
+    birthday = request.form.get("birthday")
+
+    try:
+        # 入力不備の判定
+        if not name or not birthday:
+            raise ValueError
+
+        # 日付の変換
+        birth_date = datetime.strptime(birthday, "%Y-%m-%d")
+        birth_int = int(birth_date.strftime("%Y%m%d"))
+        today_int = int(datetime.now().strftime("%Y%m%d"))
+
+        # 占い結果の計算
+        diff = abs(today_int - birth_int)
+        number = diff * len(name)
+        index = number % 5
+        result_table = [5, 1, 3, 2, 4]
+        result = result_table[index]
+
+        # 結果に応じたメッセージ
+        messages = {
+            1: "今日は慎重に行動しましょう。",
+            2: "無理せず過ごしましょう。",
+            3: "穏やかな一日になりそうです。",
+            4: "良いことが起こりそうです。",
+            5: "最高の一日になりそうです！"
+        }
+
+        result_message = messages[result]
+
+    except ValueError:
+        result = 1
+        result_message = "入力不備で占えませんでした"
+
+    return render_template(
+        "uranai_play.html",
+        name=name,
+        birthday=birthday,
+        result=result,
+        result_message=result_message
+    )
+
 
 if __name__ == '__main__':
     # portは適宜書き換えてください
